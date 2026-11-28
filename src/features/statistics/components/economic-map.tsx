@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ScrollRegion } from '@/components/shared/scroll-region';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -224,7 +225,7 @@ export function EconomicMap({
           </svg>
           <figcaption className="text-center text-note text-muted">{text.legend}</figcaption>
         </figure>
-        <div className="overflow-x-auto">
+        <ScrollRegion label={text.caption}>
           <table className="w-full text-table tabular-nums">
             <caption className="sr-only">{text.caption}</caption>
             <thead>
@@ -273,7 +274,7 @@ export function EconomicMap({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </CardContent>
       {opened === null ? null : (
         <CommunesDialog

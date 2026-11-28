@@ -3,6 +3,7 @@ import { FileQuestion, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { ScrollRegion } from '@/components/shared/scroll-region';
 import { PageHeader } from '@/components/layout/page-header';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -199,7 +200,7 @@ function IndicatorsTab() {
       </CardHeader>
       <CardContent className="grid gap-4">
         <Metrics data={query.data.network} />
-        <div className="overflow-x-auto">
+        <ScrollRegion label={text.caption}>
           <table className="w-full text-table">
             <caption className="text-left font-semibold">{text.caption}</caption>
             <thead>
@@ -231,7 +232,7 @@ function IndicatorsTab() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </CardContent>
     </Card>
   );

@@ -79,7 +79,7 @@ function DuesChart({ chart }: { chart: NonNullable<NetworkDashboard['dues_chart'
         <figure aria-label={title} className="grid gap-2">
           <div className="h-56 w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows}>
+              <BarChart data={rows} accessibilityLayer={false}>
                 <CartesianGrid stroke="var(--color-border)" vertical={false} />
                 <XAxis
                   dataKey="month"

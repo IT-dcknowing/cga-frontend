@@ -3,6 +3,7 @@ import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { ScrollRegion } from '@/components/shared/scroll-region';
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -48,7 +49,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
   const columns = labels.columns;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label={labels.caption}>
       <table aria-label={labels.caption} className="w-full text-table">
         <thead className="border-b border-border text-left text-label text-muted">
           <tr>
@@ -85,7 +86,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 

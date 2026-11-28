@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ScrollRegion } from '@/components/shared/scroll-region';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -230,7 +231,7 @@ export function SummaryTable({ summary }: { summary: SummarySheet }) {
   const text = labels.states;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label={text.summaryCaption}>
       <table className="w-full text-table">
         <caption className="text-left font-semibold">{text.summaryCaption}</caption>
         <thead>
@@ -270,7 +271,7 @@ export function SummaryTable({ summary }: { summary: SummarySheet }) {
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 

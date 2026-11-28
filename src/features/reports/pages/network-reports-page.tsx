@@ -1,6 +1,7 @@
 import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { ScrollRegion } from '@/components/shared/scroll-region';
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Banner } from '@/components/ui/banner';
@@ -146,7 +147,7 @@ export function NetworkReportsPage() {
               {shown.length === 0 ? (
                 <EmptyState icon={FileSpreadsheet}>{labels.empty}</EmptyState>
               ) : (
-                <div className="overflow-x-auto">
+                <ScrollRegion label={labels.caption(String(year))}>
                   <table className="w-full text-table">
                     <caption className="sr-only">{labels.caption(String(year))}</caption>
                     <thead>
@@ -180,7 +181,7 @@ export function NetworkReportsPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               )}
             </>
           )}
