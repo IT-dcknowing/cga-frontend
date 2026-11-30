@@ -18,7 +18,8 @@
     "test:ci": "vitest run --coverage",
     "e2e": "playwright test",
     "e2e:api": "playwright test --config playwright.api.config.ts",
-    "gen:api": "node scripts/gen-api.mjs"
+    "gen:api": "node scripts/gen-api.mjs",
+    "guides:pdf": "node scripts/guides-pdf.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -42,6 +43,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",

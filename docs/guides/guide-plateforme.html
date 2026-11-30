@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CGA Connect — Guide de l'administrateur de la plateforme</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1f2937; line-height: 1.45; }
+  h1, h2, h3 { font-family: "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 20pt; color: #0b3d91; margin-bottom: 2pt; }
+  h2 { font-size: 13pt; color: #0b3d91; border-bottom: 1pt solid #cbd5e1; padding-bottom: 2pt; margin-top: 16pt; }
+  .sous-titre { color: #64748b; margin-top: 0; }
+  .encadre { background: #eef4ff; border-left: 3pt solid #0b3d91; padding: 6pt 9pt; margin: 8pt 0; }
+  .attention { background: #fff7ed; border-left: 3pt solid #c2410c; padding: 6pt 9pt; margin: 8pt 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+  th, td { border: 0.5pt solid #cbd5e1; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; }
+  b.bouton { color: #0b3d91; }
+</style>
+</head>
+<body>
+
+<h1>Guide de l'administrateur de la plateforme</h1>
+<p class="sous-titre">CGA Connect — espace <b>/plateforme</b>, réservé à l'équipe technique (profil <i>platform_admin</i>)</p>
+
+<div class="attention">Toute consultation des données d'un CGA doit être motivée : chaque accès de l'équipe technique est journalisé, et le CGA peut obtenir le journal de ces accès.</div>
+
+<h2>Les onglets de l'espace plateforme</h2>
+<table>
+  <tr><th>Onglet</th><th>À quoi il sert</th></tr>
+  <tr><td>Droits du réseau</td><td>Droits par défaut de chaque rôle (CNCGA, CGA, adhérent), modifiables sauf les droits verrouillés 🔒. Avant d'enregistrer, une fenêtre indique combien d'utilisateurs sont concernés. <b>Revenir aux valeurs par défaut</b> annule les changements.</td></tr>
+  <tr><td>Utilisateurs CNCGA</td><td>Habilitations de chaque agent du CNCGA : droits ajustés par rapport à son profil.</td></tr>
+  <tr><td>Paramètres réseau</td><td>Relances du rapport trimestriel (J-15, J-5, J+5), échéance réglementaire (J+15), export du classeur de compatibilité, calendrier de clôture par défaut.</td></tr>
+  <tr><td>Envois</td><td>Identifiants des fournisseurs SMS, WhatsApp et e-mail (jamais dans les fichiers du serveur), interrupteur Actif, <b class="bouton">Envoyer un test</b>.</td></tr>
+  <tr><td>Données de référence</td><td>CGA, DR / CDI / communes, obligations, références nationales : import (mettre à jour ou remplacer, avec aperçu), badge « provisoire » / « validé ».</td></tr>
+  <tr><td>Modèles de documents</td><td>Déposer une nouvelle version (Word ou Excel), contrôler ses variables, prévisualiser, activer. Les documents déjà émis gardent leur version.</td></tr>
+</table>
+
+<h2>Bonnes pratiques</h2>
+<ul>
+  <li>Testez chaque canal d'envoi après une modification de ses identifiants.</li>
+  <li>Prévisualisez toujours un modèle de document avant de l'activer.</li>
+  <li>Une donnée de référence « provisoire » peut être remplacée sans casser les données liées : importez le fichier officiel dès qu'il est disponible.</li>
+</ul>
+
+<div class="encadre">Exploitation (sauvegardes, restauration, supervision, purges) : voir le guide d'exploitation du dépôt backend.</div>
+</body>
+</html>

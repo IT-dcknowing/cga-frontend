@@ -78,8 +78,10 @@ export function ChartDrawing({
     const name = names[0] ?? '';
 
     return (
-      <PieChart width={width} height={height}>
+      <PieChart width={width} height={height} accessibilityLayer={false}>
         <Pie
+          // Dessin masqué aux lecteurs d'écran (tableau des valeurs à la place) : hors du parcours clavier.
+          rootTabIndex={-1}
           data={rows}
           dataKey={name}
           nameKey="category"
@@ -99,7 +101,7 @@ export function ChartDrawing({
 
   if (chart.type === 'line') {
     return (
-      <LineChart width={width} height={height} data={rows}>
+      <LineChart width={width} height={height} data={rows} accessibilityLayer={false}>
         <CartesianGrid stroke="var(--color-border)" vertical={false} />
         <XAxis dataKey="category" {...AXIS} />
         <YAxis allowDecimals={false} tickFormatter={formatValue} {...AXIS} />
@@ -122,6 +124,7 @@ export function ChartDrawing({
 
   return (
     <BarChart
+      accessibilityLayer={false}
       width={width}
       height={height}
       data={rows}

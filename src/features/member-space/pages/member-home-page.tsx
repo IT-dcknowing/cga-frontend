@@ -159,9 +159,14 @@ export function MemberHomePage() {
                   label: fields.phone,
                   value:
                     phones.length === 0 ? null : (
-                      <span className="grid">
+                      // Cibles tactiles d'au moins 24 px (WCAG 2.2, 2.5.8) : un téléphone par ligne, espacés.
+                      <span className="grid gap-1">
                         {phones.map((phone) => (
-                          <a key={phone} className="text-primary underline" href={`tel:${phone}`}>
+                          <a
+                            key={phone}
+                            className="inline-flex min-h-6 items-center justify-end text-primary underline"
+                            href={`tel:${phone}`}
+                          >
                             {phone}
                           </a>
                         ))}
