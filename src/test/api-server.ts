@@ -49,6 +49,7 @@ import { createAnnouncementsBackend } from './api-announcements';
 import { createStatisticsBackend } from './api-statistics';
 import { createPermanentProfileBackend } from './api-permanent-profile';
 import { createExportsBackend } from './api-exports';
+import { createBankingBackend } from './api-banking';
 
 /*
  * Backend de la plateforme (`backend/`, `/api/v1`) simulé derrière le **vrai** client `http` :
@@ -308,6 +309,7 @@ export function installApiServer({
   catalog = createCatalogBackend(),
   permanentProfile = createPermanentProfileBackend(),
   exports = createExportsBackend(),
+  banking = createBankingBackend(),
 }: {
   accounts?: Record<string, ApiAccount>;
   cgas?: Organization[];
@@ -350,6 +352,8 @@ export function installApiServer({
   permanentProfile?: ReturnType<typeof createPermanentProfileBackend>;
   /** Exports Excel des listes (étape 8.6). */
   exports?: ReturnType<typeof createExportsBackend>;
+  /** Bancabilité (étape 10.3). */
+  banking?: ReturnType<typeof createBankingBackend>;
 } = {}) {
   const requests: RecordedRequest[] = [];
   const forced = new Map<string, ApiReply[]>();
@@ -408,6 +412,7 @@ export function installApiServer({
         change_subscription: allows('organizations.subscription.manage'),
         suspend: allows('organizations.suspend'),
         invite_manager: allows('organizations.manage'),
+        manage_banking: allows('organizations.manage'),
       },
     };
   }
@@ -573,6 +578,18 @@ export function installApiServer({
   function act(organization: Organization, action: string, input: Input): ApiReply | Organization {
     const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
 
+    // Bancabilité d'un CGA (RG-BNK-00, `OrganizationBankingController`) : `enabled` booléen exigé.
+    if (action === 'banking') {
+      if (!allows('organizations.manage')) {
+        return forbidden;
+      }
+      if (typeof input.enabled !== 'boolean') {
+        return invalid({ enabled: 'Le champ enabled doit être vrai ou faux.' });
+      }
+
+      return { ...organization, banking_enabled: input.enabled };
+    }
+
     if (action === 'subscription') {
       if (!allows('organizations.subscription.manage')) {
         return forbidden;
@@ -710,7 +727,7 @@ export function installApiServer({
   function organizationsRoute(method: string, url: URL, body: Input): ApiReply | undefined {
     const path = url.pathname.replace(/^.*\/api\/v1/, '');
     const match =
-      /^\/network\/organizations(?:\/([^/]+))?(?:\/(manager|subscription|suspend|reactivate|withdraw-agreement))?$/.exec(
+      /^\/network\/organizations(?:\/([^/]+))?(?:\/(manager|subscription|suspend|reactivate|withdraw-agreement|banking))?$/.exec(
         path,
       );
 
@@ -862,7 +879,16 @@ export function installApiServer({
 
     const path = parsed.pathname.replace(/^.*\/api\/v1/, '');
 
+    const active = account()?.memberships.find((item) => item.id === signedIn?.activeId);
+
     return (
+      banking.route(method, path, body, parsed.searchParams, {
+        allows,
+        organizationId: activeOrganizationId(),
+        memberId: activeMemberId(),
+        bankingEnabled: active?.organization.banking_enabled === true,
+        inCga: active?.organization.type === 'cga',
+      }) ??
       exports.route(method, path, input, {
         allows,
         membershipId: signedIn?.activeId ?? null,
@@ -1005,6 +1031,8 @@ export function installApiServer({
     permanentProfile,
     /** Exports Excel simulés (`api-exports.ts`). */
     exports,
+    /** Bancabilité simulée (`api-banking.ts`). */
+    banking,
     /** Ouvre une session côté serveur, comme un cookie de session encore valide. */
     signIn(phone: string, activeId: string | null = null) {
       signedIn = { phone: normalizePhone(phone), activeId };

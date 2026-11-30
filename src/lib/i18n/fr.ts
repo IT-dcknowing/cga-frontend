@@ -1,3 +1,4 @@
+import { bankingFr } from './banking';
 import { cgaSettingsFr } from './cga-settings';
 import { closingFr } from './closing';
 import { concernsFr } from './concerns';
@@ -264,6 +265,31 @@ export const fr = {
       in_progress: 'En cours',
       established: 'Établie',
       cancelled: 'Annulée',
+    },
+    /** Dossier bancaire (RG-BNK-02) : état calculé par le serveur. */
+    bankingDossier: {
+      complete: 'Complet',
+      incomplete: 'Incomplet',
+      expired: 'Pièces expirées',
+    },
+    /** Pièce du dossier bancaire (RG-BNK-02). */
+    bankingPiece: {
+      available: 'Disponible',
+      missing: 'Manquante',
+      expired: 'Expirée',
+    },
+    /** Note du score de bancabilité (F-BNK-03). */
+    grade: {
+      A: 'Note A',
+      B: 'Note B',
+      C: 'Note C',
+    },
+    /** Demande de financement (F-BNK-05) : saisie par le CGA d'après la réponse de la banque. */
+    financing: {
+      preparing: 'En préparation',
+      submitted: 'Déposée',
+      granted: 'Accordée',
+      rejected: 'Rejetée',
     },
   },
   errors: {
@@ -561,7 +587,8 @@ export const fr = {
       submit: 'Enregistrer',
       done: 'CGA enregistré',
       openAccess: 'Ouvrir l’accès maintenant',
-      openAccessHint: 'Le gérant reçoit une invitation par SMS et/ou e-mail pour activer son accès.',
+      openAccessHint:
+        'Le gérant reçoit une invitation par SMS et/ou e-mail pour activer son accès.',
       managerFirstName: 'Prénom du gérant',
       managerLastName: 'Nom du gérant',
       managerPhone: 'Téléphone du gérant',
@@ -648,6 +675,7 @@ export const fr = {
   },
   members: membersFr,
   memberSpace: memberSpaceFr,
+  banking: bankingFr,
   cgaSettings: cgaSettingsFr,
   referentials: referentialsFr,
   permissions: permissionsFr,
@@ -709,6 +737,7 @@ export const fr = {
       feries: 'Jours fériés',
       reseau: 'Paramètres réseau',
       regles: 'Règles du rapport',
+      bancabilite: 'Bancabilité',
       identite: 'Identité du CNCGA',
     },
   },

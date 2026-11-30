@@ -8,7 +8,13 @@ import type { components } from '@/types/api';
  * types viennent de son OpenAPI (`npm run gen:api`) ; les boutons suivent le bloc `can` de chaque
  * fiche (02-TRD §4.3), le serveur refaisant le contrôle à chaque requête.
  */
-export type Organization = components['schemas']['OrganizationResource'];
+type GeneratedOrganization = components['schemas']['OrganizationResource'];
+
+/** Fiche d'un CGA ; l'activation de la bancabilité (RG-BNK-00, étape 10.1) complète le type généré. */
+export type Organization = Omit<GeneratedOrganization, 'can'> & {
+  banking_enabled?: boolean;
+  can: GeneratedOrganization['can'] & { manage_banking?: boolean };
+};
 
 export type RegionalDirectorate = Pick<
   components['schemas']['RegionalDirectorateResource'],
@@ -88,6 +94,8 @@ export type OrganizationsApi = {
     input: { withdrawn_at: string; reason: string },
   ) => Promise<Organization>;
   regionalDirectorates: () => Promise<RegionalDirectorate[]>;
+  /** Activer ou désactiver la bancabilité du CGA (RG-BNK-00) : CNCGA, `organizations.manage`. */
+  setBanking: (id: string, enabled: boolean) => Promise<Organization>;
 };
 
 type ApiItem<T> = { data: T };
@@ -157,6 +165,8 @@ export const httpOrganizationsApi: OrganizationsApi = {
 
   withdrawAgreement: (id, input) =>
     write(() => http.post(organizationPath(id, '/withdraw-agreement'), input)),
+
+  setBanking: (id, enabled) => write(() => http.put(organizationPath(id, '/banking'), { enabled })),
 
   async regionalDirectorates() {
     const { data } = await http.get<ApiPage<RegionalDirectorate>>(

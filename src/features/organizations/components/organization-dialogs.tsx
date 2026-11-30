@@ -401,7 +401,13 @@ export function InviteManagerDialog({ organization, onClose }: DialogProps) {
         }),
       labels.invite.done,
       setError,
-      { first_name: 'first_name', last_name: 'last_name', phone: 'phone', email: 'email', channel: 'channel' },
+      {
+        first_name: 'first_name',
+        last_name: 'last_name',
+        phone: 'phone',
+        email: 'email',
+        channel: 'channel',
+      },
     ),
   );
 
@@ -458,7 +464,10 @@ export function InviteManagerDialog({ organization, onClose }: DialogProps) {
           className="md:col-span-2"
           error={fieldErrors.channel?.message}
         >
-          <Select {...fieldProps('invite-channel', fieldErrors.channel?.message)} {...register('channel')}>
+          <Select
+            {...fieldProps('invite-channel', fieldErrors.channel?.message)}
+            {...register('channel')}
+          >
             <option value="sms_email">{labels.invite.channels.sms_email}</option>
             <option value="email">{labels.invite.channels.email}</option>
             <option value="sms">{labels.invite.channels.sms}</option>
@@ -466,5 +475,42 @@ export function InviteManagerDialog({ organization, onClose }: DialogProps) {
         </FormField>
       </div>
     </FormDialog>
+  );
+}
+
+/** Activer ou désactiver la bancabilité du CGA (RG-BNK-00) : confirmation et effets, sans champ. */
+export function BankingDialog({ organization, onClose }: DialogProps) {
+  const { conflict, save } = useSaveFrom(onClose);
+  const {
+    handleSubmit,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<Record<string, never>>();
+  const enable = organization.banking_enabled !== true;
+  const text = fr.banking.activation;
+
+  const submit = handleSubmit(() =>
+    save(
+      () => organizationsApi.setBanking(organization.id, enable),
+      enable ? text.enableDone : text.disableDone,
+      setError,
+      {},
+    ),
+  );
+
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={closeWith(onClose)}
+      title={enable ? text.enableTitle : text.disableTitle}
+      description={organization.name}
+      effects={enable ? text.enableEffects : text.disableEffects}
+      submitLabel={enable ? text.enableSubmit : text.disableSubmit}
+      submitting={isSubmitting}
+      onSubmit={submit}
+      conflict={conflict}
+    >
+      {null}
+    </ConfirmDialog>
   );
 }

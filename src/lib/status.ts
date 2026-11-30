@@ -194,6 +194,30 @@ const TONES = {
     established: 'success',
     cancelled: 'neutral',
   },
+  /** Dossier bancaire (RG-BNK-02) : incomplet ou pièces expirées, à traiter. */
+  bankingDossier: {
+    complete: 'success',
+    incomplete: 'warning',
+    expired: 'danger',
+  },
+  bankingPiece: {
+    available: 'success',
+    missing: 'warning',
+    expired: 'danger',
+  },
+  /** Note du score (F-BNK-03) : une aide à la préparation, jamais une décision. */
+  grade: {
+    A: 'success',
+    B: 'warning',
+    C: 'danger',
+  },
+  financing: {
+    preparing: 'neutral',
+    // Le bleu est réservé aux plateformes externes : une demande déposée attend la réponse de la banque.
+    submitted: 'warning',
+    granted: 'success',
+    rejected: 'danger',
+  },
 } as const satisfies Record<keyof typeof fr.status, Record<string, Tone>>;
 
 export type StatusDomain = keyof typeof TONES;

@@ -9,6 +9,9 @@ import { RouteErrorPage } from '@/features/errors/pages/error-screen';
 import { fr } from '@/lib/i18n/fr';
 import { rejectWithUnauthorizedNotice } from '@/lib/http';
 import { openSession, renderApp } from '@/test/render-app';
+import { httpAuthApi } from '@/features/auth/api/auth-api';
+import { withBankingEnabled } from '@/test/api-banking';
+import { demoAccounts, demoIds, installApiServer } from '@/test/api-server';
 
 function axiosErrorWith(status: number): AxiosError {
   return new AxiosError('refusé', 'ERR_BAD_REQUEST', undefined, undefined, {
@@ -232,23 +235,26 @@ describe('Droits et erreurs (03-APPFLOW §4.1, §7)', () => {
     expect(screen.queryByText(fr.auth.login.sessionExpired)).not.toBeInTheDocument();
   });
 
-  it('les écrans pas encore construits s’affichent dans la coque, avec leur titre', async () => {
-    // Seule la bancabilité (lot 10, sans API à ce jour) reste à construire : elle n'est ouverte qu'à
-    // un centre qui l'a activée.
-    const api = createFakeAuthApi();
-    const session = await openSession(api, 'gerant@dc-knowing.ci');
-    const banking = {
-      ...session,
-      memberships: session.memberships.map((membership) => ({
-        ...membership,
-        organization: { ...membership.organization, banking_enabled: true },
-      })),
-    };
+  it('RG-BNK-00 · la bancabilité d’un centre qui l’a activée s’affiche dans la coque (étape 10.3)', async () => {
+    // Dernier écran construit (lot 10) : le portefeuille bancaire remplace l'écran « à construire ».
+    const server = installApiServer({ accounts: withBankingEnabled(demoAccounts) });
 
-    renderApp({ api, session: banking, entry: '/cga/bancabilite' });
+    try {
+      server.signIn('0700000002', demoIds.manager);
+      const session = await httpAuthApi.currentSession();
 
-    expect(screen.getByRole('heading', { level: 1, name: fr.nav.bankability })).toBeInTheDocument();
-    expect(screen.getByText(fr.pending.body)).toBeInTheDocument();
+      renderApp({ api: httpAuthApi, session, entry: '/cga/bancabilite' });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: fr.nav.bankability }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: fr.banking.portfolio.tabs.portefeuille }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(fr.pending.body)).toBeNull();
+    } finally {
+      server.restore();
+    }
   });
 });
 

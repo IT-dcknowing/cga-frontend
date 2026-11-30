@@ -201,8 +201,9 @@ describe('/cga/adherents/:id · en-tête et onglet Identité (F-ADH-03)', JOURNE
   it('onglet Identité : la fiche en lecture, apporteur compris pour le gérant', async () => {
     await openMember(demoMemberIds.adjoua);
 
+    // « Bancabilité » n'apparaît que si le CGA a activé le module (RG-BNK-00) : pas ce CGA de démonstration.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(
-      Object.values(labels.tabs),
+      Object.values(labels.tabs).filter((label) => label !== labels.tabs.bancabilite),
     );
     expect(valueOf(fields.ncc)).toBe('1000001A');
     expect(valueOf(fields.taxOffice)).toBe('CDI Plateau (démonstration)');

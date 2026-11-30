@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/features/auth/session/auth-context';
+import { BankingSettingsTab } from '@/features/banking/components/banking-settings-tab';
 import { AgentsPanel } from '@/features/cga-settings/components/agents-panel';
 import { CentreTab } from '@/features/cga-settings/components/centre-tab';
 import { CatalogTab } from '@/features/obligations/components/catalog-tab';
@@ -23,7 +24,8 @@ import { permissionCodes } from '@/lib/reference/permissions';
 /*
  * `/cncga/parametres` (03-APPFLOW §3.2, étape 1.7) : Utilisateurs CNCGA (Présidente), Secteurs,
  * DR / CDI / communes, Catalogue des obligations (étape 4.9), Références nationales, Jours fériés,
- * Paramètres réseau (étape 5.13), Règles du rapport (étape 5.6b), Identité du CNCGA — chacun selon
+ * Paramètres réseau (étape 5.13), Règles du rapport (étape 5.6b), Bancabilité (étape 10.3), Identité du
+ * CNCGA — chacun selon
  * les droits effectifs de `/me`, le serveur refaisant le contrôle. L'onglet ouvert vit dans l'adresse.
  */
 const labels = fr.cncgaSettings;
@@ -39,6 +41,7 @@ const TABS = [
   'feries',
   'reseau',
   'regles',
+  'bancabilite',
   'identite',
 ] as const;
 
@@ -57,6 +60,8 @@ const RIGHTS: Record<Tab, string> = {
   reseau: cncga.settings,
   // Règle « cotisation augmentée » du rapport trimestriel (étape 5.6b, RG-RPT-08).
   regles: cncga.settings,
+  // Bancabilité (étape 10.3, F-BNK-08) : critères, pièces, banques du réseau, recalcul.
+  bancabilite: cncga.settings,
 };
 
 export function CncgaSettingsPage() {
@@ -85,7 +90,12 @@ export function CncgaSettingsPage() {
     catalogue: <CatalogTab />,
     references: <ReferentialPanel def={nationalReferencesDef} canManage={manages} />,
     feries: <ReferentialPanel def={holidaysDef} canManage={manages} />,
-    reseau: <SettingsPanel space="network" include={(setting) => setting.key !== REPORT_RULE} />,
+    reseau: (
+      <SettingsPanel
+        space="network"
+        include={(setting) => setting.key !== REPORT_RULE && setting.group !== 'banking'}
+      />
+    ),
     regles: (
       <SettingsPanel
         space="network"
@@ -93,6 +103,7 @@ export function CncgaSettingsPage() {
         intro={fr.settings.reportRules.intro}
       />
     ),
+    bancabilite: <BankingSettingsTab />,
   };
 
   return (

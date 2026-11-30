@@ -56,7 +56,14 @@ export function demoOrganization(
     created_at: '2026-10-01T08:00:00Z',
     manager: null,
     status_events: [],
-    can: { update: true, change_subscription: true, suspend: true, invite_manager: true },
+    banking_enabled: false,
+    can: {
+      update: true,
+      change_subscription: true,
+      suspend: true,
+      invite_manager: true,
+      manage_banking: true,
+    },
     ...overrides,
   };
 
@@ -378,6 +385,10 @@ export function createFakeOrganizationsApi(): OrganizationsApi {
 
     regionalDirectorates() {
       return Promise.resolve(demoRegionalDirectorates);
+    },
+
+    setBanking(id, enabled) {
+      return change(id, (organization) => ({ ...organization, banking_enabled: enabled }));
     },
   };
 }

@@ -3,6 +3,8 @@ import type { ComponentType, ReactNode } from 'react';
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { authRoutes, spaces, type SpaceKind } from '@/features/auth/lib/destination';
 import { ActivationPage } from '@/features/auth/pages/activation-page';
+import { CgaBankingPage } from '@/features/banking/pages/cga-banking-page';
+import { MemberBankingPage } from '@/features/banking/pages/member-banking-page';
 import { ChooseSpacePage } from '@/features/auth/pages/choose-space-page';
 import { ForgottenPasswordPage } from '@/features/auth/pages/forgotten-password-page';
 import { LoginPage } from '@/features/auth/pages/login-page';
@@ -144,6 +146,8 @@ const cgaScreens: Record<string, MenuScreen> = {
   '/cga/statistiques': { element: <CgaStatisticsPage /> },
   '/cga/echeances': { element: <PlanningPage /> },
   '/cga/gestion-interne': { element: <InternalPage /> },
+  // Bancabilité (étape 10.3) : seulement dans un CGA qui l'a activée (entrée de menu « requiresBanking »).
+  '/cga/bancabilite': { element: <CgaBankingPage /> },
   '/cga/cloture': { element: <ClosingPage /> },
   '/cga/preoccupations': {
     element: <CgaConcernsPage />,
@@ -198,6 +202,7 @@ const cgaScreens: Record<string, MenuScreen> = {
 
 const memberScreens: Record<string, MenuScreen> = {
   [spaces.member.home]: { element: <MemberHomePage /> },
+  '/adherent/bancabilite': { element: <MemberBankingPage /> },
   [memberSpaceRoutes.documents]: { element: <MemberDocumentsPage /> },
   [memberSpaceRoutes.obligations]: { element: <MemberObligationsPage /> },
   '/adherent/messages': {

@@ -364,6 +364,7 @@ export const membersFr = {
       pieces: 'Pièces',
       accesses: 'Accès en ligne',
       history: 'Historique',
+      bancabilite: 'Bancabilité',
     },
     sections: {
       membership: 'Adhésion',
