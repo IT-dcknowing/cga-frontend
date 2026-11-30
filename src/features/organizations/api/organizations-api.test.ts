@@ -110,6 +110,8 @@ describe('httpOrganizationsApi : fiche, création, modification (F-ORG-02, F-ORG
       change_subscription: true,
       suspend: true,
       invite_manager: true,
+      // Activation de la bancabilité du CGA (RG-BNK-00, étape 10.3).
+      manage_banking: true,
     });
   });
 

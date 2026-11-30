@@ -1,4 +1,13 @@
-import { Ban, Clock, CreditCard, PauseCircle, PlayCircle, UserPlus, Users } from 'lucide-react';
+import {
+  Ban,
+  Clock,
+  CreditCard,
+  Landmark,
+  PauseCircle,
+  PlayCircle,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/page-header';
@@ -18,6 +27,7 @@ import { useAuth } from '@/features/auth/session/auth-context';
 import { CgaReportsTab } from '@/features/reports/components/network-reports';
 import { permissionCodes } from '@/lib/reference/permissions';
 import {
+  BankingDialog,
   InviteManagerDialog,
   ReactivateDialog,
   SubscriptionDialog,
@@ -41,7 +51,7 @@ import { fr } from '@/lib/i18n/fr';
  */
 const labels = fr.organization;
 
-type DialogName = 'subscription' | 'suspend' | 'reactivate' | 'withdraw' | 'invite';
+type DialogName = 'subscription' | 'suspend' | 'reactivate' | 'withdraw' | 'invite' | 'banking';
 
 const LATER_TABS = ['figures', 'concerns'] as const;
 
@@ -222,6 +232,14 @@ export function OrganizationPage() {
           {labels.withdraw.action}
         </Button>
       ) : null}
+      {can.manage_banking === true ? (
+        <Button variant="secondary" onClick={open('banking')}>
+          <Landmark aria-hidden="true" />
+          {organization.banking_enabled === true
+            ? fr.banking.activation.disable
+            : fr.banking.activation.enable}
+        </Button>
+      ) : null}
     </div>
   );
 
@@ -236,6 +254,11 @@ export function OrganizationPage() {
         <StatusBadge domain="organization" status={organization.status} />
         <StatusBadge domain="agreement" status={organization.agreement_status} />
         <StatusBadge domain="subscription" status={organization.subscription.status} />
+        <span className="text-note font-semibold text-muted">
+          {organization.banking_enabled === true
+            ? fr.banking.activation.enabled
+            : fr.banking.activation.disabled}
+        </span>
       </div>
 
       <Banners organization={organization} />
@@ -307,6 +330,7 @@ export function OrganizationPage() {
       {dialog === 'invite' ? (
         <InviteManagerDialog organization={organization} onClose={close} />
       ) : null}
+      {dialog === 'banking' ? <BankingDialog organization={organization} onClose={close} /> : null}
     </>
   );
 }

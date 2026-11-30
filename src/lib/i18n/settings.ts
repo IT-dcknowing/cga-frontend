@@ -21,6 +21,17 @@ export const settingsFr = {
   no: 'Non',
   /** Champs d'une valeur structurée, par clé puis par champ. */
   fields: {
+    // Bancabilité (F-BNK-08, RG-BNK-03).
+    'banking.grades': { A: 'Note A à partir de', B: 'Note B à partir de' },
+    'banking.compliance_scale': {
+      compliant: 'Conforme',
+      partial: 'Partiellement conforme',
+      non_compliant: 'Non conforme',
+    },
+    'banking.seniority': {
+      full_score_years: 'Ancienneté donnant 100 % (années)',
+      intermediate_score: 'Note intermédiaire (sur 100)',
+    },
     'report.increase_rule': {
       basis: 'Base de comparaison',
       min_increase_pct: 'Seuil d’augmentation (%)',

@@ -16,6 +16,7 @@ const GROUP_LABELS: Record<string, string> = {
   report: 'Rapport trimestriel',
   closing: 'Clôture annuelle',
   queue: 'Files d’attente',
+  banking: 'Bancabilité',
 };
 
 function definition(
@@ -89,7 +90,52 @@ export const demoSettingDefinitions: Definition[] = [
   ),
 ];
 
-export function createSettingsBackend() {
+/** Paramètres de la bancabilité (F-BNK-08), ajoutés par les tests qui les demandent (étape 10.3). */
+export const bankingSettingDefinitions: Definition[] = [
+  definition(
+    'banking.criteria',
+    'array',
+    ['network'],
+    'Critères, sous-critères et poids du score',
+    {
+      solvency: {
+        weight: 60,
+        sub: { revenue_band: 50, tax_recovery: 50 },
+        revenue_bands: [
+          { min: 0, score: 25 },
+          { min: 10_000_000, score: 50 },
+        ],
+      },
+      compliance: { weight: 15, sub: { pieces: 50, declared_level: 50 } },
+      diligence: {
+        weight: 15,
+        sub: { on_time_filings: 50, fees_up_to_date: 25, closing_pieces_on_time: 25 },
+      },
+      bank_opinion: {
+        weight: 10,
+        scale: { favorable: 100, reserved: 50, unfavorable: 0, none: 50 },
+      },
+    },
+  ),
+  definition('banking.grades', 'array', ['network'], 'Seuils des notes A et B', { A: 85, B: 65 }),
+  definition(
+    'banking.consent_text',
+    'string',
+    ['network'],
+    'Texte du consentement présenté à l’adhérent',
+    'J’autorise mon CGA à constituer mon dossier bancaire.',
+  ),
+];
+
+/** Somme des poids d'un paramètre de bancabilité (règle `weights_total:100` du registre). */
+function weightsTotal(value: unknown): number {
+  return Object.values((value ?? {}) as Record<string, { weight?: unknown }>).reduce(
+    (sum, criterion) => sum + (typeof criterion.weight === 'number' ? criterion.weight : 0),
+    0,
+  );
+}
+
+export function createSettingsBackend(definitions: Definition[] = demoSettingDefinitions) {
   const values = new Map<string, SettingValue>();
 
   function resource(item: Definition, space: string, context: Context): Setting {
@@ -106,7 +152,7 @@ export function createSettingsBackend() {
   }
 
   function visible(space: string): Definition[] {
-    return demoSettingDefinitions.filter((item) =>
+    return definitions.filter((item) =>
       space === 'platform' ? true : item.levels.includes('network'),
     );
   }
@@ -121,6 +167,9 @@ export function createSettingsBackend() {
         value.every((offset) => typeof offset === 'number' && Math.abs(offset) <= 60)
         ? {}
         : { 'value.0': 'Chaque décalage est compris entre -60 et 60 jours.' };
+    }
+    if (item.key === 'banking.criteria' && weightsTotal(value) !== 100) {
+      return { value: 'La somme des poids de banking.criteria doit faire 100.' };
     }
     if (item.key === 'report.increase_rule') {
       const rule = (value ?? {}) as Input;

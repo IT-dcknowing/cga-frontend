@@ -20,6 +20,7 @@ import {
   RegenerateDocumentsDialog,
   ReleaseAttestationDialog,
 } from '@/features/members/components/attestation-dialogs';
+import { BankingTab } from '@/features/banking/components/banking-tab';
 import { DocumentsTab } from '@/features/members/components/documents-tab';
 import { FinanceTab } from '@/features/members/components/finance-tab';
 import {
@@ -67,6 +68,8 @@ const TABS = [
   'pieces',
   'accesses',
   'history',
+  // Bancabilité (étape 10.3, 03-APPFLOW §4.4) : si le module est activé pour le CGA et avec banking.manage.
+  'bancabilite',
 ] as const;
 
 type Tab = (typeof TABS)[number];
@@ -263,14 +266,19 @@ export function MemberPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { can: allows } = useAuth();
+  const { can: allows, activeMembership } = useAuth();
+  const banking =
+    activeMembership?.organization.banking_enabled === true &&
+    allows(permissionCodes.cga.bankability);
   const queryClient = useQueryClient();
   const query = useMember(id);
   const [searchParams] = useSearchParams();
-  // `?onglet=obligations` : ouvert depuis le planning des échéances (03-APPFLOW §4.3).
+  // `?onglet=obligations` : ouvert depuis le planning des échéances (03-APPFLOW §4.3) ;
+  // `?onglet=bancabilite` : depuis le portefeuille bancaire, si le module est ouvert à l'agent.
   const requested = searchParams.get('onglet');
   const [tab, setTab] = useState<Tab>(
-    TABS.find((candidate) => candidate === requested) ?? 'identity',
+    TABS.find((candidate) => candidate === requested && (candidate !== 'bancabilite' || banking)) ??
+      'identity',
   );
   const [dialog, setDialog] = useState<DialogState | null>(null);
   // Bandeau vert : adhésion validée ici, ou par l'assistant d'inscription (état de navigation).
@@ -521,13 +529,15 @@ export function MemberPage() {
         }}
       >
         <TabsList>
-          {TABS.filter((key) => key !== 'closing' || allows(permissionCodes.cga.closing)).map(
-            (key) => (
-              <TabsTrigger key={key} value={key}>
-                {labels.tabs[key]}
-              </TabsTrigger>
-            ),
-          )}
+          {TABS.filter(
+            (key) =>
+              (key !== 'closing' || allows(permissionCodes.cga.closing)) &&
+              (key !== 'bancabilite' || banking),
+          ).map((key) => (
+            <TabsTrigger key={key} value={key}>
+              {labels.tabs[key]}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="identity">
           <IdentityTab member={member} />
@@ -555,6 +565,11 @@ export function MemberPage() {
         <TabsContent value="history">
           <HistoryTab member={member} />
         </TabsContent>
+        {banking ? (
+          <TabsContent value="bancabilite">
+            <BankingTab memberId={member.id} />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       {dialog?.name === 'edit' ? (
