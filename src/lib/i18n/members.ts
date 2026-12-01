@@ -259,6 +259,9 @@ export const membersFr = {
     producing: 'Production lancée : le document sera prêt dans quelques instants.',
     ready: (type: string) => `${type} prêt`,
     failed: (type: string) => `${type} : la production a échoué.`,
+    stalled:
+      'La production prend plus de temps que prévu. Actualisez dans quelques instants pour voir où elle en est.',
+    refresh: 'Actualiser',
     pdf: 'PDF',
     docx: 'Word',
     version: (version: string) => `version ${version}`,

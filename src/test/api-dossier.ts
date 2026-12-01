@@ -155,6 +155,7 @@ export function createDossierBackend(
       ],
     ],
   ]);
+  let held = false;
   const documents = new Map<string, MemberDocument[]>([
     [
       demoMemberIds.adjoua,
@@ -299,9 +300,16 @@ export function createDossierBackend(
     return ok(reviewed);
   }
 
-  /** Lecture : une production en cours est prête à la lecture suivante (`GenerateDocument`). */
+  /**
+   * Lecture : une production en cours est prête à la lecture suivante (`GenerateDocument`), sauf
+   * pendant `holdProduction(true)` (file arrêtée côté serveur).
+   */
   function listDocuments(member: Member): ApiReply {
     const list = documents.get(member.id) ?? [];
+
+    if (held) {
+      return ok(list);
+    }
 
     documents.set(
       member.id,
@@ -549,5 +557,9 @@ export function createDossierBackend(
     find,
     /** Documents d'un dossier, dans leur état courant. */
     documents: (memberId: string) => documents.get(memberId) ?? [],
+    /** Tient les productions « en production » (aucun worker) tant que `true`. */
+    holdProduction: (value: boolean) => {
+      held = value;
+    },
   };
 }
