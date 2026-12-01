@@ -955,6 +955,7 @@ export function installApiServer({
       members.route(method, path, parsed.searchParams, input, {
         allows,
         memberId: activeMemberId(),
+        agreementGranted: cga.profile().agreement_status === 'granted',
       }) ??
       organizationsRoute(method, parsed, input) ??
       notFound

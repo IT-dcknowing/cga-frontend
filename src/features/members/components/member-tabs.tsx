@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { FileText, History, KeyRound, UserPlus } from 'lucide-react';
+import { CalendarClock, FileText, History, KeyRound, UserPlus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -495,13 +495,96 @@ function InviteAccessDialog({
   );
 }
 
+/**
+ * « Prolonger la consultation » d'un adhérent radié (RG-ADH-12) : nouvelle date de fin de tous ses accès
+ * en consultation. Le serveur vérifie la date (après aujourd'hui et le terme actuel, dans la durée de
+ * conservation du dossier).
+ */
+function ExtendReadOnlyDialog({
+  member,
+  currentEnd,
+  onClose,
+}: {
+  member: Member;
+  currentEnd: string;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [conflict, setConflict] = useState<string | null>(null);
+  const text = labels.accesses.extend;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<{ until: string }>({ defaultValues: { until: '' } });
+
+  const submit = handleSubmit(async ({ until }) => {
+    if (until === '') {
+      setError('until', { message: fr.members.create.errors.required });
+
+      return;
+    }
+
+    setConflict(null);
+
+    try {
+      await membersApi.extendReadOnly(member.id, until);
+      toast.success(text.done(formatDate(until)));
+      await queryClient.invalidateQueries({ queryKey: memberKeys.accesses(member.id) });
+      onClose();
+    } catch (error) {
+      if (error instanceof ApiBusinessError) {
+        setConflict(error.message);
+      } else if (!showValidationErrors(error, setError, { until: 'until' })) {
+        toastUnexpectedError(error);
+      }
+    }
+  });
+
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      title={text.title}
+      description={text.description(formatDate(currentEnd))}
+      submitLabel={text.submit}
+      submitting={isSubmitting}
+      onSubmit={submit}
+      conflict={conflict}
+    >
+      <TextField
+        id="extend-until"
+        type="date"
+        label={text.until}
+        required
+        error={errors.until?.message}
+        {...register('until')}
+      />
+    </FormDialog>
+  );
+}
+
 export function AccessesTab({ member }: { member: Member }) {
   const { can } = useAuth();
   const accesses = useAccesses(member.id);
   const queryClient = useQueryClient();
   const [inviting, setInviting] = useState(false);
+  const [extending, setExtending] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const text = labels.accesses;
+  // Consultation d'un adhérent radié : son terme actuel, le plus lointain de ses accès (RG-ADH-12).
+  const readOnlyEnd = (accesses.data ?? [])
+    .filter((access) => access.can.extend_read_only && access.read_only_until !== null)
+    .map((access) => access.read_only_until ?? '')
+    .reduce<string | null>(
+      (latest, date) => (latest === null || date > latest ? date : latest),
+      null,
+    );
   const canInvite =
     can(permissionCodes.cga.membersAccess) &&
     member.status !== 'radiated' &&
@@ -606,13 +689,37 @@ export function AccessesTab({ member }: { member: Member }) {
     );
   }
 
+  const extend =
+    readOnlyEnd === null ? null : (
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          setExtending(true);
+        }}
+      >
+        <CalendarClock aria-hidden="true" />
+        {text.extend.action}
+      </Button>
+    );
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{text.caption}</CardTitle>
-        {accesses.data !== undefined && accesses.data.length > 0 ? invite : null}
+        {accesses.data !== undefined && accesses.data.length > 0 ? (invite ?? extend) : null}
       </CardHeader>
       <CardContent>{body}</CardContent>
+
+      {extending && readOnlyEnd !== null ? (
+        <ExtendReadOnlyDialog
+          member={member}
+          currentEnd={readOnlyEnd}
+          onClose={() => {
+            setExtending(false);
+          }}
+        />
+      ) : null}
 
       {inviting ? (
         <InviteAccessDialog

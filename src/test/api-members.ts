@@ -35,6 +35,8 @@ export type DomainContext = {
   allows: (permission: string) => boolean;
   /** Dossier de l'accès adhérent actif, `null` pour un agent. */
   memberId?: string | null;
+  /** Agrément du centre accordé : sans lui, aucune entrée au portefeuille CGA (RG-ORG-03). */
+  agreementGranted?: boolean;
 };
 
 const STATUSES = ['draft', 'active', 'radiation_pending', 'radiated', 'closed'];
@@ -320,6 +322,10 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
       return forbidden;
     }
 
+    if (portfolio === 'cga' && context.agreementGranted === false) {
+      return agreementNotGranted();
+    }
+
     const errors = validateFields(input, portfolio);
 
     if (Object.keys(errors).length > 0) {
@@ -369,6 +375,13 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
     return { status: 201, data: { data: shown(save(member), context) } };
   }
 
+  function agreementNotGranted(): ApiReply {
+    return conflict(
+      'agreement_not_granted',
+      'Le centre n’a pas d’agrément en vigueur : il ne peut pas inscrire d’adhérent au portefeuille CGA. Le portefeuille Cabinet reste ouvert.',
+    );
+  }
+
   function exclusive(): ApiReply {
     return conflict(
       'membership_exclusive',
@@ -409,6 +422,10 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
 
     if (member.status !== 'draft') {
       return conflict('member_not_draft', 'Ce dossier est déjà validé.');
+    }
+
+    if (member.portfolio === 'cga' && context.agreementGranted === false) {
+      return agreementNotGranted();
     }
 
     const missing = missingFor(member, input.exclusivity_confirmed === true);

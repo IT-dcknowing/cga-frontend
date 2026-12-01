@@ -148,7 +148,7 @@ function access(overrides: Partial<MemberAccess>): MemberAccess {
     read_only_until: null,
     activated_at: '2026-01-12T10:00:00Z',
     invitation: null,
-    can: { resend_invitation: false, disable: true, enable: false },
+    can: { resend_invitation: false, disable: true, enable: false, extend_read_only: false },
     ...overrides,
   };
 }
@@ -303,7 +303,7 @@ export function createMemberRecords(
         sent_at: NOW,
         expires_at: '2026-11-02T09:00:00Z',
       },
-      can: { resend_invitation: true, disable: true, enable: false },
+      can: { resend_invitation: true, disable: true, enable: false, extend_read_only: false },
     });
 
     accesses.set(member.id, [...list, created]);
@@ -334,14 +334,24 @@ export function createMemberRecords(
             ...target,
             status: 'disabled',
             status_label: 'Désactivé',
-            can: { resend_invitation: false, disable: false, enable: true },
+            can: {
+              resend_invitation: false,
+              disable: false,
+              enable: true,
+              extend_read_only: false,
+            },
           }
         : action === 'enable'
           ? {
               ...target,
               status: 'active',
               status_label: 'Actif',
-              can: { resend_invitation: false, disable: true, enable: false },
+              can: {
+                resend_invitation: false,
+                disable: true,
+                enable: false,
+                extend_read_only: false,
+              },
             }
           : {
               ...target,
@@ -354,6 +364,56 @@ export function createMemberRecords(
     );
 
     return ok(updated);
+  }
+
+  /**
+   * « Prolonger la consultation » d'un adhérent radié (RG-ADH-12), d'après `ExtendReadOnlyAccess` : tous
+   * ses accès en consultation reçoivent le nouveau terme, postérieur à aujourd'hui et au terme actuel.
+   */
+  function extendReadOnly(member: Member, input: Input, context: Context): ApiReply {
+    if (!context.allows('members.access.manage')) {
+      return forbidden;
+    }
+
+    const until = value(input, 'until');
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) {
+      return invalid({ until: 'Le champ date de fin est obligatoire.' });
+    }
+
+    if (until <= TODAY) {
+      return invalid({ until: 'Choisissez une date postérieure à aujourd’hui.' });
+    }
+
+    const list = accesses.get(member.id) ?? [];
+    const readOnly = list.filter((item) => item.status === 'read_only');
+
+    if (readOnly.length === 0) {
+      return conflict(
+        'no_read_only_access',
+        'Ce dossier n’a aucun accès en consultation à prolonger : la consultation n’existe qu’après la radiation, jusqu’à son terme.',
+      );
+    }
+
+    const current = readOnly
+      .map((item) => item.read_only_until ?? '')
+      .reduce((latest, date) => (date > latest ? date : latest), '');
+
+    if (until <= current) {
+      const [year, month, day] = current.split('-');
+
+      return invalid({
+        until: `Choisissez une date postérieure au ${day}/${month}/${year}, terme actuel de la consultation.`,
+      });
+    }
+
+    const updated = list.map((item) =>
+      item.status === 'read_only' ? { ...item, read_only_until: until } : item,
+    );
+
+    accesses.set(member.id, updated);
+
+    return ok(updated.filter((item) => item.status === 'read_only'));
   }
 
   function changeRegime(member: Member, input: Input, context: Context): ApiReply {
@@ -671,6 +731,10 @@ export function createMemberRecords(
       return invite(member, input, context);
     }
 
+    if (method === 'POST' && action === 'accesses/extend') {
+      return extendReadOnly(member, input, context);
+    }
+
     const accessMatch = /^accesses\/([^/]+)\/(resend|disable|enable)$/.exec(action);
 
     if (method === 'POST' && accessMatch !== null) {
@@ -697,6 +761,11 @@ export function createMemberRecords(
   return {
     route,
     log,
+    /** Accès en ligne d'un dossier remplacés (consultation d'un radié, RG-ADH-12). */
+    seedAccesses(memberId: string, list: MemberAccess[]) {
+      accesses.set(memberId, list);
+    },
+    accessEntry: access,
     /** Historique d'un dossier remplacé (pagination de l'onglet). */
     seedHistory(memberId: string, entries: HistoryEntry[]) {
       history.set(memberId, entries);

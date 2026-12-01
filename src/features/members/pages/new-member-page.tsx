@@ -12,6 +12,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Radio, RadioGroupField, RadioOption } from '@/components/ui/radio';
 import { useAuth } from '@/features/auth/session/auth-context';
+import { useCgaProfile } from '@/features/cga-settings/api/queries';
 import { ErrorScreen } from '@/features/errors/pages/error-screen';
 import {
   httpMembersApi as membersApi,
@@ -74,10 +75,13 @@ type NccState = { input: string; result: NccCheck } | null;
 function PortfolioChoice({
   form,
   disabled,
+  cgaClosed,
   onChange,
 }: {
   form: UseFormReturn<MemberForm>;
   disabled: boolean;
+  /** Sans agrément accordé, le portefeuille CGA n'accueille aucune inscription (RG-ORG-03). */
+  cgaClosed: boolean;
   onChange: (portfolio: Portfolio) => void;
 }) {
   const portfolio = useWatch({ control: form.control, name: 'portfolio' });
@@ -91,7 +95,7 @@ function PortfolioChoice({
               name="member-portfolio"
               value={choice}
               checked={portfolio === choice}
-              disabled={disabled}
+              disabled={disabled || (cgaClosed && choice === 'cga')}
               onChange={() => {
                 onChange(choice);
               }}
@@ -126,6 +130,9 @@ function NewMemberWizard() {
   const sectors = useSectors();
   const schedule = useFeeSchedule();
   const referrers = useReferrers(seesReferrers);
+  // Agrément du centre (RG-ORG-03) : sans agrément accordé, inscription au seul portefeuille Cabinet.
+  const profile = useCgaProfile(can(permissionCodes.cga.profile));
+  const cgaClosed = profile.data !== undefined && profile.data.agreement_status !== 'granted';
   const form = useForm<MemberForm>({ defaultValues: emptyMemberForm('cga') });
   const { control, getValues, getFieldState, setValue, setError, clearErrors, setFocus } = form;
   const [portfolio, regime, ncc, sectorId, employees] = useWatch({
@@ -218,6 +225,25 @@ function NewMemberWizard() {
       setContractFile(null);
     }
   }
+
+  // Sans agrément accordé, le Cabinet est choisi d'office pour une nouvelle inscription (RG-ORG-03),
+  // sans compter comme une saisie : seuls les champs du formulaire changent.
+  const toCabinet = cgaClosed && seesCabinet && draft === null && portfolio === 'cga';
+
+  useEffect(() => {
+    if (toCabinet) {
+      setValue('portfolio', 'cabinet');
+
+      if (!REGIMES_OF.cabinet.includes(getValues('regime') as never)) {
+        setValue('regime', REGIMES_OF.cabinet[0]);
+      }
+
+      setValue('referrer_id', '');
+      setValue('cga_contract_signed_on', '');
+      setValue('cga_contract_confirmed', false);
+      setValue('exclusivity_confirmed', false);
+    }
+  }, [toCabinet, setValue, getValues]);
 
   async function checkNcc() {
     const input = getValues('ncc').trim();
@@ -545,6 +571,7 @@ function NewMemberWizard() {
                   <PortfolioChoice
                     form={form}
                     disabled={busy || draft !== null}
+                    cgaClosed={cgaClosed}
                     onChange={choosePortfolio}
                   />
                 ) : undefined

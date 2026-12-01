@@ -266,6 +266,16 @@ describe('Espace CGA · bandeaux du centre (03-APPFLOW §4.2)', JOURNEY, () => {
     expect(screen.queryByRole('link', { name: fr.members.list.create })).toBeNull();
   });
 
+  it('RG-ORG-03 · agrément en cours, centre actif : « Inscrire » reste ouvert au gérant, pour le portefeuille Cabinet', async () => {
+    await open(memberRoutes.list, 'gerant', demoProfile({ agreement_status: 'pending' }));
+
+    expect(await screen.findByText(banners.agreementPending)).toBeVisible();
+    expect(await screen.findByRole('link', { name: fr.members.list.create })).toHaveAttribute(
+      'href',
+      memberRoutes.create,
+    );
+  });
+
   it('sans le droit de voir la fiche (comptable) : aucun bandeau, aucune lecture refusée affichée', async () => {
     await open(memberRoutes.list, 'comptable', demoProfile({ status: 'suspended' }));
 
