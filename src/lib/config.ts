@@ -72,6 +72,11 @@ export const config = {
   importPollMs: integer(import.meta.env.VITE_IMPORT_POLL_MS, 2000),
   /** Intervalle de relecture d'un document en cours de production (RG-DOC-05), en millisecondes. */
   documentPollMs: integer(import.meta.env.VITE_DOCUMENT_POLL_MS, 3000),
+  /**
+   * Durée au-delà de laquelle cette relecture s'arrête si le document est toujours en production
+   * (file arrêtée côté serveur), en millisecondes : l'onglet invite alors à actualiser.
+   */
+  documentPollMaxMs: integer(import.meta.env.VITE_DOCUMENT_POLL_MAX_MS, 120000),
   /** Intervalle de relecture d'un export Excel en file d'attente (F-EXP-01), en millisecondes. */
   exportPollMs: integer(import.meta.env.VITE_EXPORT_POLL_MS, 3000),
   /** Notifications montrées dans le panneau de la cloche (les plus récentes, 03-APPFLOW §7). */

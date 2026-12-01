@@ -259,6 +259,9 @@ export const membersFr = {
     producing: 'Production lancée : le document sera prêt dans quelques instants.',
     ready: (type: string) => `${type} prêt`,
     failed: (type: string) => `${type} : la production a échoué.`,
+    stalled:
+      'La production prend plus de temps que prévu. Actualisez dans quelques instants pour voir où elle en est.',
+    refresh: 'Actualiser',
     pdf: 'PDF',
     docx: 'Word',
     version: (version: string) => `version ${version}`,
@@ -438,6 +441,16 @@ export const membersFr = {
       enabled: 'Accès réactivé',
       invitationSent: (date: string) => `Invitation envoyée le ${date}`,
       readOnlyUntil: (date: string) => `Consultation seule jusqu’au ${date}`,
+      /** Consultation d'un adhérent radié, prolongée par le gérant (RG-ADH-12). */
+      extend: {
+        action: 'Prolonger la consultation',
+        title: 'Prolonger la consultation',
+        description: (date: string) =>
+          `L’adhérent radié consulte ses documents jusqu’au ${date}. Choisissez la nouvelle date de fin, valable pour tous ses accès en consultation.`,
+        until: 'Nouvelle date de fin',
+        submit: 'Prolonger',
+        done: (date: string) => `Consultation prolongée jusqu’au ${date}`,
+      },
       dialog: {
         title: 'Inviter l’adhérent en ligne',
         description: 'L’adhérent reçoit un lien d’activation de son accès.',

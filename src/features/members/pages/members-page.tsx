@@ -191,10 +191,18 @@ export function MembersPage() {
     filters.regime !== null ||
     filters.taxOfficeId !== null ||
     filters.referrerId !== null;
-  // Agrément en cours (RG-ORG-03) : l'inscription attend l'agrément ; le serveur refuse de même.
-  const agreementPending = profile.data?.agreement_status === 'pending';
-  const createButton = !can(permissionCodes.cga.membersCreate) ? null : agreementPending ? (
-    <Button disabled title={fr.cgaSettings.banners.agreementPending}>
+  // Centre suspendu (RG-ORG-08) : consultation seule. Sans agrément accordé (RG-ORG-03), seul le
+  // portefeuille Cabinet reste ouvert à l'inscription. Le serveur refuse de même.
+  const blockedReason =
+    profile.data === undefined
+      ? null
+      : profile.data.status === 'suspended'
+        ? fr.cgaSettings.banners.suspended
+        : profile.data.agreement_status !== 'granted' && !can(permissionCodes.cga.cabinet)
+          ? fr.cgaSettings.banners.agreementPending
+          : null;
+  const createButton = !can(permissionCodes.cga.membersCreate) ? null : blockedReason !== null ? (
+    <Button disabled title={blockedReason}>
       <Plus aria-hidden="true" />
       {labels.create}
     </Button>

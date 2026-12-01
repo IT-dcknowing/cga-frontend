@@ -37,7 +37,7 @@ import { permissionCodes } from '@/lib/reference/permissions';
 /*
  * Onglet « Documents » du dossier (F-DOC-01 à 05, 03-APPFLOW §4.3) : liste (type, n°, date, statut,
  * PDF, Word) ; une ligne « en cours de production » se relit jusqu'à ce que le document soit prêt
- * (toast « … prêt ») ; menu de ligne : Annuler (motif, F-DOC-03), Rééditer (RG-ADH-07, RG-DOC-06),
+ * (toast « … prêt »), pendant une durée bornée, puis un bandeau invite à actualiser ; menu de ligne : Annuler (motif, F-DOC-03), Rééditer (RG-ADH-07, RG-DOC-06),
  * Relancer un échec. Produire le contrat ou l'attestation, déposer un document du CGA (F-DOC-05).
  */
 const labels = fr.members.documents;
@@ -301,18 +301,48 @@ function CancelDocumentDialog({
   );
 }
 
+/** Documents en production, dans un ordre stable : une nouvelle production relance la relecture. */
+function generatingKey(documents: MemberDocument[] | undefined): string {
+  return (documents ?? [])
+    .filter((document) => document.status === 'generating')
+    .map((document) => document.id)
+    .sort()
+    .join(',');
+}
+
 export function DocumentsTab({ member }: { member: Member }) {
   const { can } = useAuth();
   const queryClient = useQueryClient();
+  // Productions pour lesquelles la relecture s'est arrêtée (durée `documentPollMaxMs` dépassée).
+  const [stalledKey, setStalledKey] = useState<string | null>(null);
   const documents = useQuery({
     queryKey: dossierKeys.documents(member.id),
     queryFn: () => dossierApi.documents(member.id),
-    // Une production en cours se relit jusqu'à ce que le document soit prêt (RG-DOC-05).
-    refetchInterval: (query) =>
-      (query.state.data ?? []).some((document) => document.status === 'generating')
-        ? config.documentPollMs
-        : false,
+    // Une production en cours se relit jusqu'à ce que le document soit prêt (RG-DOC-05), pendant
+    // `documentPollMaxMs` au plus : une file arrêtée côté serveur ne fait pas relire sans fin.
+    refetchInterval: (query) => {
+      const key = generatingKey(query.state.data);
+
+      return key !== '' && key !== stalledKey ? config.documentPollMs : false;
+    },
   });
+  const pendingKey = generatingKey(documents.data);
+  const stalled = pendingKey !== '' && pendingKey === stalledKey;
+
+  useEffect(() => {
+    if (pendingKey === '' || stalled) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      setStalledKey(pendingKey);
+    }, config.documentPollMaxMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [pendingKey, stalled]);
+
   const [uploading, setUploading] = useState(false);
   const [cancelling, setCancelling] = useState<MemberDocument | null>(null);
   const [busy, setBusy] = useState(false);
@@ -412,27 +442,49 @@ export function DocumentsTab({ member }: { member: Member }) {
     body = <EmptyState icon={FileText}>{labels.empty}</EmptyState>;
   } else {
     body = (
-      <ul
-        aria-label={labels.caption}
-        aria-busy={busy || undefined}
-        className="divide-y divide-border"
-      >
-        {documents.data.map((document) => (
-          <DocumentRow
-            key={document.id}
-            document={document}
-            onCancel={() => {
-              setCancelling(document);
-            }}
-            onAction={(action) =>
-              void run(
-                () => dossierApi.documentAction(document.id, action),
-                action === 'retry' ? labels.retried : labels.regenerated,
-              )
+      <>
+        {stalled ? (
+          <Banner
+            tone="warning"
+            className="mb-4"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setStalledKey(null);
+                  void documents.refetch();
+                }}
+              >
+                {labels.refresh}
+              </Button>
             }
-          />
-        ))}
-      </ul>
+          >
+            {labels.stalled}
+          </Banner>
+        ) : null}
+        <ul
+          aria-label={labels.caption}
+          aria-busy={busy || undefined}
+          className="divide-y divide-border"
+        >
+          {documents.data.map((document) => (
+            <DocumentRow
+              key={document.id}
+              document={document}
+              onCancel={() => {
+                setCancelling(document);
+              }}
+              onAction={(action) =>
+                void run(
+                  () => dossierApi.documentAction(document.id, action),
+                  action === 'retry' ? labels.retried : labels.regenerated,
+                )
+              }
+            />
+          ))}
+        </ul>
+      </>
     );
   }
 

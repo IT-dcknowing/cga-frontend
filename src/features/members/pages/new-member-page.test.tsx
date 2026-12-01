@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { httpAuthApi } from '@/features/auth/api/auth-api';
 import { memberRoutes } from '@/features/members/lib/member';
+import type { CgaProfile } from '@/features/cga-settings/api/cga-api';
 import { fr } from '@/lib/i18n/fr';
+import { createCgaBackend, demoProfile } from '@/test/api-cga';
 import { createMembersBackend } from '@/test/api-members';
 import { createObligationsBackend } from '@/test/api-obligations';
 import { apiUrl, demoAccounts, demoIds, installApiServer } from '@/test/api-server';
@@ -38,9 +40,11 @@ const accesses = {
   formateur: ['0700000007', demoIds.trainer],
 } as const;
 
-async function openWizard(who: keyof typeof accesses = 'gerant') {
+async function openWizard(who: keyof typeof accesses = 'gerant', profile?: CgaProfile) {
   members = createMembersBackend();
-  server = installApiServer({ members });
+  server = installApiServer(
+    profile === undefined ? { members } : { members, cga: createCgaBackend(profile) },
+  );
 
   const [phone, membershipId] = accesses[who];
 
@@ -771,5 +775,42 @@ describe('/cga/adherents/nouveau · obligations proposées (4.5, F-OBL-02)', JOU
       expect(router.state.location.pathname).not.toBe(memberRoutes.create);
     });
     expect(server.requests.some((request) => request.url.includes('obligation'))).toBe(false);
+  });
+});
+
+describe('/cga/adherents/nouveau · agrément du centre (RG-ORG-03)', JOURNEY, () => {
+  const pending = () => demoProfile({ agreement_status: 'pending' });
+
+  it('RG-ORG-03 · agrément en cours : portefeuille CGA fermé, Cabinet choisi d’office ; le brouillon s’y enregistre', async () => {
+    const { user } = await openWizard('gerant', pending());
+
+    await waitFor(() => {
+      expect(portfolioRadio(fr.members.portfolio.cabinet)).toBeChecked();
+    });
+    expect(portfolioRadio(fr.members.portfolio.cga)).toBeDisabled();
+
+    await fillDraft(user);
+    await user.click(screen.getByRole('button', { name: labels.saveDraft }));
+
+    expect(await screen.findByText(labels.draftSaved)).toBeInTheDocument();
+    expect(writes('/cga/members')[0].body).toMatchObject({ portfolio: 'cabinet' });
+    expect(members.members().at(-1)?.portfolio).toBe('cabinet');
+  });
+
+  it('RG-ORG-03 · sans lecture de la fiche du centre (comptable), le serveur refuse l’adhésion au portefeuille CGA : motif affiché', async () => {
+    const { user } = await openWizard('comptable', pending());
+    const before = members.members().length;
+
+    expect(portfolioRadio(fr.members.portfolio.cga)).toBeChecked();
+    expect(portfolioRadio(fr.members.portfolio.cga)).toBeEnabled();
+
+    await fillDraft(user);
+    await user.click(screen.getByRole('button', { name: labels.saveDraft }));
+
+    expect(
+      await screen.findByText(/Le centre n’a pas d’agrément en vigueur : il ne peut pas inscrire/),
+    ).toBeVisible();
+    expect(members.members()).toHaveLength(before);
+    expect(writes('/cga/members')[0].body).toMatchObject({ portfolio: 'cga' });
   });
 });

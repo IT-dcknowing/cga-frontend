@@ -231,6 +231,6 @@ export const cgaSettingsFr = {
     incomplete: 'Complétez la fiche du centre pour produire vos documents.',
     complete: 'Compléter la fiche',
     agreementPending:
-      'Agrément en cours : l’inscription des adhérents sera possible dès que le CNCGA aura renseigné votre agrément.',
+      'Agrément en cours : les adhésions au portefeuille CGA seront possibles dès que le CNCGA aura renseigné votre agrément.',
   },
 } as const;

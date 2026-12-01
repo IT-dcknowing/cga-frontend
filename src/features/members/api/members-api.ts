@@ -199,7 +199,8 @@ export type MemberAccess = {
   read_only_until: string | null;
   activated_at: string | null;
   invitation: { channel: string; sent_at: string; expires_at: string } | null;
-  can: { resend_invitation: boolean; disable: boolean; enable: boolean };
+  /** `extend_read_only` : consultation d'un adhérent radié, prolongeable par le gérant (RG-ADH-12). */
+  can: { resend_invitation: boolean; disable: boolean; enable: boolean; extend_read_only: boolean };
 };
 
 export type AccessInvitation = {
@@ -316,6 +317,11 @@ export type MembersApi = {
     accessId: string,
     action: 'resend' | 'disable' | 'enable',
   ) => Promise<MemberAccess>;
+  /**
+   * « Prolonger la consultation » d'un adhérent radié (RG-ADH-12) : nouveau terme (AAAA-MM-JJ) de tous
+   * ses accès en consultation ; 422 sur `until`, 409 `no_read_only_access`.
+   */
+  extendReadOnly: (id: string, until: string) => Promise<MemberAccess[]>;
   history: (id: string, page: number) => Promise<ListPage<HistoryEntry>>;
   /** « Valider l'adhésion » ; 409 `membership_incomplete` (détails `missing`), `membership_exclusive`. */
   validate: (id: string, exclusivityConfirmed: boolean) => Promise<Member>;
@@ -463,6 +469,16 @@ export const httpMembersApi: MembersApi = {
     withApiErrors(async () => {
       const { data } = await http.post<ApiItem<MemberAccess>>(
         memberPath(id, `/accesses/${encodeURIComponent(accessId)}/${action}`),
+      );
+
+      return data.data;
+    }),
+
+  extendReadOnly: (id, until) =>
+    withApiErrors(async () => {
+      const { data } = await http.post<{ data: MemberAccess[] }>(
+        memberPath(id, '/accesses/extend'),
+        { until },
       );
 
       return data.data;

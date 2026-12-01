@@ -25,15 +25,19 @@ const documents = fr.members.documents;
 let server: ReturnType<typeof installApiServer>;
 let members: ReturnType<typeof createMembersBackend>;
 const pollMs = config.documentPollMs;
+const pollMaxMs = config.documentPollMaxMs;
+const testPollMs = 20;
 
 beforeEach(() => {
-  // Un document en production se relit vite pendant les tests.
-  (config as { documentPollMs: number }).documentPollMs = 20;
+  // Un document en production se relit vite pendant les tests, et pas plus de 300 ms.
+  (config as { documentPollMs: number }).documentPollMs = testPollMs;
+  (config as { documentPollMaxMs: number }).documentPollMaxMs = 300;
 });
 
 afterEach(() => {
   server.restore();
   (config as { documentPollMs: number }).documentPollMs = pollMs;
+  (config as { documentPollMaxMs: number }).documentPollMaxMs = pollMaxMs;
 });
 
 const accesses = {
@@ -417,6 +421,37 @@ describe('/cga/adherents/:id · Documents (F-DOC-01 à 05)', JOURNEY, () => {
     await waitFor(() => {
       expect(list(documents.caption).getAllByText(fr.status.document.valid)).toHaveLength(3);
     });
+  });
+
+  it('RG-DOC-05 · production qui n’aboutit pas : la relecture s’arrête après la durée paramétrée, « Actualiser » la reprend', async () => {
+    const { user } = await openMember(demoMemberIds.adjoua);
+    const reads = () =>
+      server.requests.filter(
+        (request) =>
+          request.method === 'GET' &&
+          new URL(request.url).pathname.endsWith(`/cga/members/${demoMemberIds.adjoua}/documents`),
+      ).length;
+
+    await openTab(user, labels.tabs.documents);
+    await screen.findByRole('list', { name: documents.caption });
+    members.dossier.holdProduction(true);
+    await menu(user, documents.menu, documents.produceContract);
+
+    expect(await screen.findByText(documents.stalled)).toBeVisible();
+    expect(list(documents.caption).getByText(fr.status.document.generating)).toBeVisible();
+
+    // Une relecture déjà partie à l'instant de l'arrêt peut encore aboutir ; ensuite, plus rien.
+    await new Promise((resolve) => setTimeout(resolve, testPollMs * 3));
+    const stopped = reads();
+
+    await new Promise((resolve) => setTimeout(resolve, testPollMs * 10));
+    expect(reads()).toBe(stopped);
+
+    members.dossier.holdProduction(false);
+    await user.click(screen.getByRole('button', { name: documents.refresh }));
+
+    expect(await screen.findByText(documents.ready('Contrat d’adhésion'))).toBeInTheDocument();
+    expect(screen.queryByText(documents.stalled)).toBeNull();
   });
 
   it('RG-DOC-10 · attestation bloquée : la production est refusée (409) avec le message du serveur', async () => {

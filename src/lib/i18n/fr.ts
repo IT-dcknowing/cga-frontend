@@ -573,7 +573,7 @@ export const fr = {
       suspended: (date: string, reason: string) =>
         `CGA suspendu depuis le ${date}. Motif : ${reason}. Ses agents ne peuvent que consulter ; ses adhérents gardent l’accès à leurs documents.`,
       pending:
-        'Agrément en cours : ce CGA ne peut pas inscrire d’adhérents tant que son agrément n’est pas renseigné.',
+        'Agrément en cours : ce CGA ne peut pas inscrire d’adhérents au portefeuille CGA tant que son agrément n’est pas renseigné.',
       withdrawn: (date: string) =>
         `Agrément retiré le ${date}. Les adhérents du portefeuille CGA sont à radier un par un ; aucune radiation n’est faite d’office.`,
       terminated: 'CGA résilié : sa fiche n’est plus modifiable.',

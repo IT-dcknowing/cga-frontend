@@ -984,3 +984,124 @@ describe('/cga/adherents/:id · compléments et refus du serveur', JOURNEY, () =
     expect(await screen.findByText('+2250700000000')).toBeVisible();
   });
 });
+
+describe('/cga/adherents/:id · consultation d’un adhérent radié (RG-ADH-12)', JOURNEY, () => {
+  const extend = labels.accesses.extend;
+
+  /** Accès en consultation seule de GARAGE TOURÉ (radié), jusqu'au 31/12/2026. */
+  function seedReadOnly(extendable: boolean) {
+    const can = {
+      resend_invitation: false,
+      disable: true,
+      enable: false,
+      extend_read_only: extendable,
+    };
+
+    members.records.seedAccesses(demoMemberIds.toure, [
+      members.records.accessEntry({
+        id: '01acc000000000000000000t01',
+        first_name: 'Ibrahim',
+        last_name: 'Touré',
+        status: 'read_only',
+        status_label: 'Consultation seule',
+        read_only_until: '2026-12-31',
+        can,
+      }),
+      members.records.accessEntry({
+        id: '01acc000000000000000000t02',
+        role: 'member_user',
+        role_label: 'Accès secondaire',
+        first_name: 'Awa',
+        last_name: 'Comptable',
+        status: 'read_only',
+        status_label: 'Consultation seule',
+        read_only_until: '2026-12-31',
+        can,
+      }),
+    ]);
+  }
+
+  async function openAccesses(user: User) {
+    await screen.findByRole('heading', { level: 1, name: 'GARAGE TOURÉ' });
+    await user.click(screen.getByRole('tab', { name: labels.tabs.accesses }));
+
+    return screen.findByRole('list', { name: labels.accesses.caption });
+  }
+
+  /** Terme affiché dans la ligne d'un accès (texte mêlé au profil et au téléphone). */
+  function readOnlyUntil(date: string) {
+    return new RegExp(labels.accesses.readOnlyUntil(date));
+  }
+
+  async function typeDate(user: User, field: HTMLElement, value: string) {
+    await user.clear(field);
+    await user.click(field);
+    await user.paste(value);
+  }
+
+  it('RG-ADH-12 · le gérant prolonge la consultation : date obligatoire, refus d’une date trop proche, nouveau terme affiché', async () => {
+    const { user } = await openMember(demoMemberIds.toure, 'gerant', false);
+    seedReadOnly(true);
+    const list = await openAccesses(user);
+
+    expect(within(list).getAllByText(readOnlyUntil('31/12/2026'))).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: labels.accesses.invite })).toBeNull();
+    await user.click(screen.getByRole('button', { name: extend.action }));
+
+    const dialog = screen.getByRole('dialog', { name: extend.title });
+
+    expect(within(dialog).getByText(extend.description('31/12/2026'))).toBeVisible();
+    const until = fieldByLabel(dialog, extend.until);
+
+    await user.click(within(dialog).getByRole('button', { name: extend.submit }));
+    await expectInvalid(until);
+    expect(writes('/accesses/extend')).toHaveLength(0);
+
+    await typeDate(user, until, '2026-12-15');
+    await user.click(within(dialog).getByRole('button', { name: extend.submit }));
+    expect(
+      await within(dialog).findByText(
+        'Choisissez une date postérieure au 31/12/2026, terme actuel de la consultation.',
+      ),
+    ).toBeVisible();
+
+    await typeDate(user, until, '2027-06-30');
+    await user.click(within(dialog).getByRole('button', { name: extend.submit }));
+
+    expect(await screen.findByText(extend.done('30/06/2027'))).toBeInTheDocument();
+    expect(bodyOf(-1, '/accesses/extend')).toEqual({ until: '2027-06-30' });
+    expect(await within(list).findAllByText(readOnlyUntil('30/06/2027'))).toHaveLength(2);
+  });
+
+  it('RG-ADH-12 · refus du serveur (409) affiché dans la modale', async () => {
+    const { user } = await openMember(demoMemberIds.toure, 'gerant', false);
+    seedReadOnly(true);
+    await openAccesses(user);
+    server.failNext('POST', apiUrl(`/cga/members/${demoMemberIds.toure}/accesses/extend`), {
+      status: 409,
+      data: {
+        message: 'Ce dossier n’a aucun accès en consultation à prolonger.',
+        code: 'no_read_only_access',
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: extend.action }));
+    const dialog = screen.getByRole('dialog', { name: extend.title });
+
+    await typeDate(user, fieldByLabel(dialog, extend.until), '2027-06-30');
+    await user.click(within(dialog).getByRole('button', { name: extend.submit }));
+
+    expect(
+      await within(dialog).findByText('Ce dossier n’a aucun accès en consultation à prolonger.'),
+    ).toBeVisible();
+  });
+
+  it('RG-ADH-12 · sans le droit de prolonger (comptable), aucun bouton', async () => {
+    const { user } = await openMember(demoMemberIds.toure, 'comptable', false);
+    seedReadOnly(false);
+    const list = await openAccesses(user);
+
+    expect(within(list).getAllByText(readOnlyUntil('31/12/2026'))).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: extend.action })).toBeNull();
+  });
+});
