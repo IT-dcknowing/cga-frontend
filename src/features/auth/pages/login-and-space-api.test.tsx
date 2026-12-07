@@ -448,12 +448,17 @@ describe('Menus selon les droits renvoyés par /me (RG-ROLE-07, 03-APPFLOW §3.1
     expect(menuLinks()).not.toContain(fr.nav.bankability);
   });
 
-  it('le formateur ne voit que Tableau de bord, Adhérents et Formations', async () => {
+  it('le formateur ne voit que Tableau de bord, Adhérents, Suivi des adhérents et Formations', async () => {
     openLoginPage();
 
     await signIn('0700000007');
 
     await screen.findByRole('banner');
-    expect(menuLinks()).toEqual([fr.nav.dashboard, fr.nav.members, fr.nav.trainings]);
+    expect(menuLinks()).toEqual([
+      fr.nav.dashboard,
+      fr.nav.members,
+      fr.nav.flowTools,
+      fr.nav.trainings,
+    ]);
   });
 });

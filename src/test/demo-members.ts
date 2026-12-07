@@ -94,6 +94,9 @@ export function demoMember(overrides: Partial<Member> = {}): Member {
     membership_number: null,
     client_number: null,
     legacy_number: null,
+    rhflow_id: null,
+    sellflow_id: null,
+    comptaflow_id: null,
     referrer: null,
     contract: { signed_on: '2026-01-10', confirmed: true, ended_on: null },
     adhesion_date: '2026-01-10',
@@ -244,4 +247,47 @@ export function demoMembers(): Member[] {
       },
     }),
   ];
+}
+
+export const demoFlowMemberIds = {
+  corporation: '01mbr000000000000000000008',
+  software: '01mbr000000000000000000009',
+};
+
+/**
+ * Entreprises de « Suivi des adhérents » qui ont leurs comptes Sell Flow, Compta Flow et RH Flow
+ * (identifiants `sellflow_id`, `comptaflow_id`, `rhflow_id`) : à ajouter aux dossiers de
+ * démonstration par les tests de l'écran. Les autres dossiers n'ont pas d'identifiant Flow.
+ */
+export function demoFlowMembers(): Member[] {
+  return [
+    demoMember({
+      id: demoFlowMemberIds.corporation,
+      company_name: 'CORPORATION GROUPE',
+      ncc: '1000008H',
+      membership_number: '2026-DCK-0010',
+      regime: 'RME',
+      regime_label: 'RME',
+      rhflow_id: '1',
+      sellflow_id: 'SELL-1',
+      comptaflow_id: 'CPT-1',
+    }),
+    demoMember({
+      id: demoFlowMemberIds.software,
+      company_name: 'SOFTWARE AUDITING',
+      ncc: '1000009J',
+      membership_number: '2026-DCK-0011',
+      rhflow_id: '2',
+      sellflow_id: 'SELL-2',
+      comptaflow_id: 'CPT-2',
+    }),
+  ];
+}
+
+/**
+ * Lien renvoyé par le service d'une application Flow pour un identifiant (domaine réservé aux tests,
+ * jamais résolu), sur le modèle de RH Flow : adresse signée et limitée dans le temps.
+ */
+export function demoFlowLink(app: string, flowId: string): string {
+  return `https://${app}.flow.test/cga_connect/${encodeURIComponent(flowId)}?expires=1796675552&signature=demo`;
 }
