@@ -6,6 +6,7 @@ import { trainingsFr } from './trainings';
 import { announcementsFr } from './announcements';
 import { statisticsFr } from './statistics';
 import { exportsFr } from './exports';
+import { flowToolsFr } from './flow-tools';
 import { communicationsFr } from './communications';
 import { duesFr } from './dues';
 import { memberSpaceFr } from './member-space';
@@ -363,6 +364,7 @@ export const fr = {
     statistics: 'Statistiques',
     settings: 'Paramètres',
     members: 'Adhérents',
+    flowTools: 'Suivi des adhérents',
     deadlines: 'Échéances',
     closing: 'Clôture annuelle',
     report: 'Rapport trimestriel',
@@ -674,6 +676,7 @@ export const fr = {
     },
   },
   members: membersFr,
+  flowTools: flowToolsFr,
   memberSpace: memberSpaceFr,
   banking: bankingFr,
   cgaSettings: cgaSettingsFr,

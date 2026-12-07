@@ -37,6 +37,10 @@ export type Member = Omit<
   missing_for_validation: string[];
   radiation: Radiation | null;
   can: Record<keyof GeneratedMember['can'], boolean>;
+  /** Identifiants du dossier dans RH Flow, Sell Flow et Compta Flow (décision 0025). */
+  rhflow_id: string | null;
+  sellflow_id: string | null;
+  comptaflow_id: string | null;
 };
 
 export type Referrer = Omit<components['schemas']['ReferrerResource'], 'can'> & {

@@ -35,6 +35,8 @@ import { ErrorScreen, RouteErrorPage } from '@/features/errors/pages/error-scree
 import type { ExportSpace } from '@/features/exports/api/exports-api';
 import { exportRoutes } from '@/features/exports/lib/routes';
 import { ExportsPage } from '@/features/exports/pages/exports-page';
+import { flowToolsRoutes } from '@/features/flow-tools/lib/flow-apps';
+import { FlowTrackingPage } from '@/features/flow-tools/pages/flow-tracking-page';
 import { memberRoutes } from '@/features/members/lib/member';
 import { cgaPermissionRoutes, cgaSettingsRoutes } from '@/features/cga-settings/lib/routes';
 import { CgaSettingsPage } from '@/features/cga-settings/pages/cga-settings-page';
@@ -191,6 +193,7 @@ const cgaScreens: Record<string, MenuScreen> = {
       },
     ],
   },
+  [flowToolsRoutes.list]: { element: <FlowTrackingPage /> },
   [memberRoutes.list]: {
     element: <MembersPage />,
     children: [

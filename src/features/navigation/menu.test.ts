@@ -76,6 +76,22 @@ describe('Menus des espaces (03-APPFLOW §3.1, §4.1, §5.1)', () => {
     expect(labels(withoutDues)).not.toContain(nav.dues);
   });
 
+  it('Suivi des adhérents : visible avec le droit de voir les adhérents, et seulement avec lui', () => {
+    const manager = membership('cga_manager');
+    const labels = (permissions: readonly string[]) =>
+      visibleEntries(cgaMenu, grants(permissions), manager).map((entry) => entry.label);
+    const withoutMembers = defaultRolePermissions.cga_manager.filter(
+      (permission) => permission !== permissionCodes.cga.members,
+    );
+
+    expect(labels([permissionCodes.cga.members])).toEqual([
+      nav.dashboard,
+      nav.members,
+      nav.flowTools,
+    ]);
+    expect(labels(withoutMembers)).not.toContain(nav.flowTools);
+  });
+
   it('le tableau de bord reste ouvert à tous les rôles de l’espace, même sans droit', () => {
     expect(visibleEntries(cgaMenu, grants([]), membership('cga_manager'))).toHaveLength(1);
     expect(visibleEntries(cncgaMenu, grants([]), membership('cncga_viewer'))[0].label).toBe(
@@ -89,6 +105,7 @@ describe('Menu CGA de chaque rôle, droits par défaut du backend (03-APPFLOW §
     expect(menuOf('cga_manager', cgaMenu)).toEqual([
       nav.dashboard,
       nav.members,
+      nav.flowTools,
       nav.deadlines,
       nav.closing,
       nav.report,
@@ -127,17 +144,23 @@ describe('Menu CGA de chaque rôle, droits par défaut du backend (03-APPFLOW §
     }
   });
 
-  it('chargé des cotisations et honoraires : Tableau de bord, Adhérents, Échéances, Factures', () => {
+  it('chargé des cotisations et honoraires : Tableau de bord, Adhérents, Suivi des adhérents, Échéances, Factures', () => {
     expect(menuOf('cga_billing_officer', cgaMenu)).toEqual([
       nav.dashboard,
       nav.members,
+      nav.flowTools,
       nav.deadlines,
       nav.invoices,
     ]);
   });
 
-  it('formateur : Tableau de bord, Adhérents, Formations', () => {
-    expect(menuOf('cga_trainer', cgaMenu)).toEqual([nav.dashboard, nav.members, nav.trainings]);
+  it('formateur : Tableau de bord, Adhérents, Suivi des adhérents, Formations', () => {
+    expect(menuOf('cga_trainer', cgaMenu)).toEqual([
+      nav.dashboard,
+      nav.members,
+      nav.flowTools,
+      nav.trainings,
+    ]);
   });
 });
 

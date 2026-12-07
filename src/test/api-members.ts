@@ -13,6 +13,7 @@ import {
 import {
   demoCommunes,
   demoFeeSchedule,
+  demoFlowLink,
   demoMember,
   demoMembers,
   demoReferrers,
@@ -70,6 +71,22 @@ const OWNER_FIELDS = [
 
 function blank(value: unknown): boolean {
   return value === null || value === undefined || value === '';
+}
+
+/** Applications Flow reliées (`FlowApp` du backend, décision 0025). */
+const FLOW_APPS = ['rhflow', 'sellflow', 'comptaflow'];
+
+/**
+ * `GET /flow/{app}/{flowId}/link` (`MemberAccessController::flowLink`, décision 0025) : agent qui voit
+ * les adhérents ; application inconnue, 404 ; l'identifiant est transmis tel quel au service de
+ * l'application, simulé par `demoFlowLink`.
+ */
+function flowLinkReply(app: string, flowId: string, context: DomainContext): ApiReply {
+  if (!context.allows('members.view')) {
+    return forbidden;
+  }
+
+  return FLOW_APPS.includes(app) ? ok({ app, link: demoFlowLink(app, flowId) }) : notFound;
 }
 
 export function createMembersBackend(initial: Member[] = demoMembers()) {
@@ -691,6 +708,12 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
 
     if (method === 'GET' && path === '/cga/members/radiation-options') {
       return context.allows('members.view') ? ok(demoRadiationOptions) : forbidden;
+    }
+
+    const flowLink = /^\/flow\/([^/]+)\/([^/]+)\/link$/.exec(path);
+
+    if (flowLink !== null && method === 'GET') {
+      return flowLinkReply(flowLink[1], decodeURIComponent(flowLink[2]), context);
     }
 
     const match = /^\/cga\/members(?:\/([^/]+))?(?:\/(.+))?$/.exec(path);
