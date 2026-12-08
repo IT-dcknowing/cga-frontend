@@ -34,9 +34,9 @@ type FieldsProps = { form: UseFormReturn<MemberForm>; disabled?: boolean };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-4 md:grid-cols-2">
-      <legend className="mb-2 text-card-title font-bold text-ink">{title}</legend>
-      {children}
+    <fieldset className="space-y-4">
+      <legend className="text-card-title font-bold text-ink">{title}</legend>
+      <div className="grid gap-4 items-start md:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
@@ -149,10 +149,13 @@ export function IdentificationFields(props: IdentificationProps) {
   return (
     <div className="grid gap-6">
       <Section title={sections.identity}>
-        {portfolioChoice !== undefined ? (
-          <div className="md:col-span-2">{portfolioChoice}</div>
-        ) : null}
-        <RadioGroupField id="member-entity_type" legend={labels.entityType} required>
+        {portfolioChoice !== undefined ? portfolioChoice : null}
+        <RadioGroupField
+          id="member-entity_type"
+          legend={labels.entityType}
+          required
+          className={portfolioChoice === undefined ? 'md:col-span-2' : undefined}
+        >
           <div className="flex flex-wrap gap-4">
             {ENTITY_TYPES.map((type) => (
               <RadioOption key={type} label={fr.members.entityTypes[type]}>
