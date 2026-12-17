@@ -301,8 +301,8 @@ export type MembersApi = {
   create: (portfolio: Portfolio, input: MemberInput) => Promise<Member>;
   /** Justificatif exigé pour changer la raison sociale ou le NCC d'un dossier validé (RG-ADH-06b). */
   update: (id: string, input: MemberInput, justification?: File | null) => Promise<Member>;
-  /** Brouillon seulement (RG-ADH-01). */
-  remove: (id: string) => Promise<void>;
+  /** Brouillon sans motif (RG-ADH-01) ; tout autre dossier avec un motif obligatoire (décision 0026). */
+  remove: (id: string, reason?: string) => Promise<void>;
   changeRegime: (id: string, change: RegimeChange) => Promise<Member>;
   radiationOptions: () => Promise<RadiationOptions>;
   requestRadiation: (id: string, demand: RadiationDemand) => Promise<Member>;
@@ -401,9 +401,9 @@ export const httpMembersApi: MembersApi = {
         : http.post(memberPath(id), toFormData({ ...input, justification }, 'PUT')),
     ),
 
-  remove: (id) =>
+  remove: (id, reason) =>
     withApiErrors(async () => {
-      await http.delete(memberPath(id));
+      await http.delete(memberPath(id), reason === undefined ? undefined : { data: { reason } });
     }),
 
   changeRegime: (id, change) =>

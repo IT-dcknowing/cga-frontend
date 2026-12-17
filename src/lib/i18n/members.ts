@@ -608,6 +608,20 @@ export const membersFr = {
       submit: 'Supprimer',
       done: 'Brouillon supprimé',
     },
+    deleteMemberDialog: {
+      action: 'Supprimer l’adhérent',
+      title: 'Supprimer l’adhérent',
+      reason: 'Motif de la suppression',
+      effects: [
+        'Le dossier disparaît des listes et des écrans du centre.',
+        'Ses accès en ligne sont désactivés.',
+        'Ce qui était en cours s’arrête : demande de radiation, documents en production, attestation valide, inscriptions aux formations à venir.',
+        'Factures, paiements et documents émis restent conservés.',
+        'La suppression est tracée avec son motif.',
+      ],
+      submit: 'Supprimer l’adhérent',
+      done: 'Adhérent supprimé',
+    },
     paymentMethods: {
       cash: 'Espèces',
       cheque: 'Chèque',

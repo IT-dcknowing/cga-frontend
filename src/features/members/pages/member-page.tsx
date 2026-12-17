@@ -21,6 +21,7 @@ import {
   ReleaseAttestationDialog,
 } from '@/features/members/components/attestation-dialogs';
 import { BankingTab } from '@/features/banking/components/banking-tab';
+import { DeleteMemberDialog } from '@/features/members/components/delete-member-dialog';
 import { DocumentsTab } from '@/features/members/components/documents-tab';
 import { FinanceTab } from '@/features/members/components/finance-tab';
 import {
@@ -416,7 +417,9 @@ export function MemberPage() {
 
   if (can.delete) {
     menu.push({
-      label: labels.deleteDialog.action,
+      // Brouillon (RG-ADH-01) ou adhérent de tout statut, avec motif (décision 0026).
+      label:
+        member.status === 'draft' ? labels.deleteDialog.action : labels.deleteMemberDialog.action,
       danger: true,
       onSelect: () => {
         open({ name: 'delete' });
@@ -626,12 +629,21 @@ export function MemberPage() {
         <CancelRadiationDialog member={member} onClose={close} />
       ) : null}
       {dialog?.name === 'move' ? <MoveToCgaDialog member={member} onClose={close} /> : null}
-      {dialog?.name === 'delete' ? (
+      {dialog?.name === 'delete' && member.status === 'draft' ? (
         <DeleteDraftDialog
           member={member}
           onClose={close}
           onDeleted={() => {
             void navigate(`${memberRoutes.list}?tab=brouillons`);
+          }}
+        />
+      ) : null}
+      {dialog?.name === 'delete' && member.status !== 'draft' ? (
+        <DeleteMemberDialog
+          member={member}
+          onClose={close}
+          onDeleted={() => {
+            void navigate(memberRoutes.list);
           }}
         />
       ) : null}

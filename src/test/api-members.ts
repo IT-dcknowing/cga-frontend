@@ -109,7 +109,13 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
     (member) => shown(member, current),
   );
 
-  function shown(member: Member, context: DomainContext): Member {
+  function shown(stored: Member, context: DomainContext): Member {
+    // Hors brouillon, « Supprimer » suit le droit members.delete (`MemberPolicy::delete`, décision 0026).
+    const member =
+      stored.status === 'draft'
+        ? stored
+        : { ...stored, can: { ...stored.can, delete: context.allows('members.delete') } };
+
     if (context.allows('members.referrers.view')) {
       return member;
     }
@@ -119,6 +125,28 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
     delete rest.referrer;
 
     return rest as Member;
+  }
+
+  /**
+   * `DELETE /cga/members/{id}` (`DeleteMemberRequest`, décision 0026) : un brouillon par qui modifie
+   * le dossier (RG-ADH-01) ; tout autre dossier avec `members.delete` et un motif.
+   */
+  function remove(member: Member, input: Input, context: DomainContext): ApiReply {
+    const draft = member.status === 'draft';
+
+    if (!(draft && context.allows('members.update')) && !context.allows('members.delete')) {
+      return forbidden;
+    }
+
+    const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+
+    if (!draft && reason === '') {
+      return invalid({ reason: 'Le champ motif est obligatoire.' });
+    }
+
+    members = members.filter((candidate) => candidate.id !== member.id);
+
+    return { status: 204 };
   }
 
   function list(query: URLSearchParams, context: DomainContext): ApiReply {
@@ -767,15 +795,7 @@ export function createMembersBackend(initial: Member[] = demoMembers()) {
     }
 
     if (method === 'DELETE') {
-      if (!context.allows('members.update') || member.status !== 'draft') {
-        return member.status === 'draft'
-          ? forbidden
-          : conflict('member_not_draft', 'Seul un brouillon se supprime.');
-      }
-
-      members = members.filter((candidate) => candidate.id !== member.id);
-
-      return { status: 204 };
+      return remove(member, input, context);
     }
 
     return method === 'GET' ? ok(shown(member, context)) : undefined;

@@ -489,6 +489,101 @@ describe('/cga/adherents/:id · modifier, valider, supprimer (F-ADH-02, 04)', JO
     expect(members.members().some((member) => member.id === demoMemberIds.kouadio)).toBe(false);
   });
 
+  it('décision 0026 · le gérant supprime un adhérent actif : motif obligatoire, puis la liste des adhérents', async () => {
+    const { user, router } = await openMember(demoMemberIds.adjoua);
+
+    await action(user, labels.deleteMemberDialog.action);
+
+    const dialog = screen.getByRole('dialog', { name: labels.deleteMemberDialog.title });
+
+    for (const effect of labels.deleteMemberDialog.effects) {
+      expect(within(dialog).getByText(effect)).toBeVisible();
+    }
+
+    // Sans motif : rien n'est envoyé.
+    await user.click(
+      within(dialog).getByRole('button', { name: labels.deleteMemberDialog.submit }),
+    );
+    await expectInvalid(fieldByLabel(dialog, labels.deleteMemberDialog.reason));
+    expect(writes(`/cga/members/${demoMemberIds.adjoua}`)).toEqual([]);
+
+    await user.type(
+      fieldByLabel(dialog, labels.deleteMemberDialog.reason),
+      '  Doublon du dossier 2026-DCK-0009  ',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: labels.deleteMemberDialog.submit }),
+    );
+
+    expect(await screen.findByText(labels.deleteMemberDialog.done)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(memberRoutes.list);
+    });
+    expect(bodyOf(-1, `/cga/members/${demoMemberIds.adjoua}`)).toEqual({
+      reason: 'Doublon du dossier 2026-DCK-0009',
+    });
+    expect(members.members().some((member) => member.id === demoMemberIds.adjoua)).toBe(false);
+  });
+
+  it('décision 0026 · sans le droit « Supprimer un adhérent » (comptable), pas de suppression d’un dossier validé', async () => {
+    const { user } = await openMember(demoMemberIds.adjoua, 'comptable');
+
+    await user.click(screen.getByRole('button', { name: labels.actions }));
+
+    expect(
+      screen.queryByRole('menuitem', { name: labels.deleteMemberDialog.action }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: labels.deleteDialog.action }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('décision 0026 · motif refusé par le serveur (422) sous son champ ; refus métier (409) dans la modale ; « Annuler » ferme', async () => {
+    const { user } = await openMember(demoMemberIds.adjoua);
+    const url = apiUrl(`/cga/members/${demoMemberIds.adjoua}`);
+
+    await action(user, labels.deleteMemberDialog.action);
+
+    const dialog = screen.getByRole('dialog', { name: labels.deleteMemberDialog.title });
+    const reason = fieldByLabel(dialog, labels.deleteMemberDialog.reason);
+    const submit = within(dialog).getByRole('button', { name: labels.deleteMemberDialog.submit });
+
+    server.failNext('DELETE', url, {
+      status: 422,
+      data: {
+        message: 'Le motif ne doit pas dépasser 1000 caractères.',
+        errors: { reason: ['Le motif ne doit pas dépasser 1000 caractères.'] },
+      },
+    });
+    await user.type(reason, 'Motif');
+    await user.click(submit);
+    await expectInvalid(reason);
+    expect(
+      within(dialog).getByText('Le motif ne doit pas dépasser 1000 caractères.'),
+    ).toBeVisible();
+
+    server.failNext('DELETE', url, {
+      status: 409,
+      data: {
+        message: 'Ce dossier ne peut pas être supprimé.',
+        code: 'member_locked',
+        details: {},
+      },
+    });
+    await user.click(submit);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Ce dossier ne peut pas être supprimé.',
+    );
+
+    server.failNext('DELETE', url, { status: 500, data: { message: 'Erreur interne.' } });
+    await user.click(submit);
+    expect(await screen.findByText(fr.errors.http.server)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: fr.common.cancel }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(members.members().some((member) => member.id === demoMemberIds.adjoua)).toBe(true);
+  });
+
   it('le formateur consulte le dossier sans action d’écriture', async () => {
     await openMember(demoMemberIds.adjoua, 'formateur');
 

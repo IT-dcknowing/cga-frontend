@@ -95,6 +95,7 @@ export const defaultRolePermissions: Record<string, readonly string[]> = {
     'members.view',
     'members.create',
     'members.update',
+    'members.delete',
     'members.access.manage',
     'members.import',
     'members.history.import',
