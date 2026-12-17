@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useMemo, useEffect, type FormEvent } from 'react';
 import {
   useForm,
   useWatch,
@@ -192,12 +192,6 @@ export function EditMemberDialog({
     return list;
   }, [sectors.data, member.sector]);
 
-  // Re-sync form values once queries resolve without wiping user inputs
-  useEffect(() => {
-    if (taxOffices.data || communes.data || sectors.data) {
-      form.reset(memberFormOf(member), { keepDirtyValues: true });
-    }
-  }, [taxOffices.data, communes.data, sectors.data, member, form]);
 
   const submit = handleSubmit(async () => {
     const values = getValues();
